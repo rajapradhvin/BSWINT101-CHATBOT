@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <title>INT101 Course Chatbot</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="app-container">
+        <header>
+            <h1>INT101: Introduction to Sociology – Course Assistant</h1>
+            <p>Ask questions about weekly content or assessments and I’ll answer using your course materials.</p>
+        </header>
+
+        <main>
+            <div id="chat-window"></div>
+
+            <form id="chat-form">
+                <textarea
+                    id="user-input"
+                    placeholder="Type your question about INT101 here..."
+                    rows="3"
+                ></textarea>
+                <button type="submit">Send</button>
+            </form>
+        </main>
+
+        <footer>
+            <small>
+                Powered by OpenAI. Answers are based on the uploaded INT101 materials and are for guidance only.
+            </small>
+        </footer>
+    </div>
+
+    <script>
+        const form = document.getElementById('chat-form');
+        const input = document.getElementById('user-input');
+        const chatWindow = document.getElementById('chat-window');
+
+        function addMessage(role, text) {
+            const wrapper = document.createElement('div');
+            wrapper.className = 'message ' + role;
+
+            const bubble = document.createElement('div');
+            bubble.className = 'bubble';
+            bubble.textContent = text;
+
+            wrapper.appendChild(bubble);
+            chatWindow.appendChild(wrapper);
+            chatWindow.scrollTop = chatWindow.scrollHeight;
+        }
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const text = input.value.trim();
+            if (!text) return;
+
+            addMessage('user', text);
+            input.value = '';
+
+            addMessage('assistant loading', 'Thinking...');
+
+            try {
+                const response = await fetch('/chat', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ message: text }),
+                });
+
+                const data = await response.json();
+                // Remove the loading message
+                const loadings = document.querySelectorAll('.message.assistant.loading');
+                loadings.forEach(el => el.remove());
+
+                addMessage('assistant', data.reply || 'No reply received.');
+            } catch (err) {
+                console.error(err);
+                const loadings = document.querySelectorAll('.message.assistant.loading');
+                loadings.forEach(el => el.remove());
+                addMessage('assistant', 'There was an error talking to the server.');
+            }
+        });
+    </script>
+</body>
+</html>
